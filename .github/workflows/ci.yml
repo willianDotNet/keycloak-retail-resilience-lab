@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  dotnet-build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore dependencies
+        run: dotnet restore keycloak-retail-resilience-lab.slnx
+
+      - name: Build solution
+        run: dotnet build keycloak-retail-resilience-lab.slnx --no-restore --configuration Release
+
+      - name: Run xUnit resilience and auth tests
+        run: dotnet test keycloak-retail-resilience-lab.slnx --no-build --configuration Release --verbosity normal
+
+  validate-infra-and-scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate JSON and YAML manifests
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, sys
+          for p in pathlib.Path(".").rglob("*.json"):
+              json.loads(p.read_text(encoding="utf-8"))
+              print(f"OK JSON: {p}")
+          PY
+
+      - name: Validate shell scripts syntax
+        run: |
+          for f in infra/k8s/*.sh; do
+            bash -n "$f"
+            echo "OK bash: $f"
+          done
+
+      - name: Lint Helm chart
+        uses: azure/setup-helm@v4
+      - run: helm lint infra/helm/keycloak-retail
+
+      - name: Validate Docker Compose config
+        run: docker compose -f docker-compose.yml config >/dev/null

@@ -1,0 +1,93 @@
+{
+  "title": "Keycloak Retail Resilience - Rede Varejo Constante",
+  "uid": "keycloak-retail-resilience",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Catalog API Request Rate by Status",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum(rate(catalog_http_requests_total[1m])) by (status_code, route)",
+          "legendFormat": "{{route}} [{{status_code}}]"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Catalog API p95 Latency (ms)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(catalog_request_duration_ms_bucket[1m])) by (le, route))",
+          "legendFormat": "p95 {{route}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "JWT Validation Outcomes & JWKS Cache State",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(catalog_auth_validations_total[1m])) by (outcome, cache_state)",
+          "legendFormat": "{{outcome}} ({{cache_state}})"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "JWKS Stale Grace Mode Active",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "max(catalog_jwks_stale_grace_active)",
+          "legendFormat": "Stale Grace"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Keycloak Active JDBC Connections (Agroal)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 8 },
+      "targets": [
+        {
+          "expr": "agroal_active_count{job=\"keycloak-nodes\"}",
+          "legendFormat": "{{instance}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Keycloak JVM Heap Used %",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [
+        {
+          "expr": "100 * sum(jvm_memory_used_bytes{job=\"keycloak-nodes\",area=\"heap\"}) by (instance) / sum(jvm_memory_max_bytes{job=\"keycloak-nodes\",area=\"heap\"}) by (instance)",
+          "legendFormat": "Heap % {{instance}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Keycloak Login & Token Events",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "targets": [
+        {
+          "expr": "sum(rate(keycloak_logins_total[1m])) by (instance, outcome)",
+          "legendFormat": "{{instance}} {{outcome}}"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: keycloak-retail
+description: High-availability Keycloak 26 (Quarkus) + ProtectedCatalog.Api chart for Rede Varejo Constante
+type: application
+version: 0.1.0
+appVersion: "26.1.0"

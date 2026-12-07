@@ -1,0 +1,162 @@
+{
+  "realm": "varejo-constante",
+  "displayName": "Rede Varejo Constante",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "accessTokenLifespan": 300,
+  "accessTokenLifespanForImplicitFlow": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "offlineSessionIdleTimeout": 2592000,
+  "refreshTokenMaxReuse": 0,
+  "revokeRefreshToken": true,
+  "bruteForceProtected": true,
+  "failureFactor": 15,
+  "roles": {
+    "realm": [
+      {
+        "name": "storefront-buyer",
+        "description": "Comprador autenticado da loja virtual Rede Varejo Constante"
+      },
+      {
+        "name": "catalog-operator",
+        "description": "Operador autorizado a atualizar preços e estoque do catálogo"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "storefront-buyer",
+      "name": "Loja Virtual (Compradores)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/*",
+        "http://localhost:8080/*"
+      ],
+      "webOrigins": ["*"],
+      "attributes": {
+        "access.token.lifespan": "300",
+        "use.refresh.tokens": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "catalog-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "retail-catalog-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "realm-roles-claim",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "catalog-operator",
+      "name": "Portal Operacional de Catálogo",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "catalog-operator-lab-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "redirectUris": [
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": ["*"],
+      "attributes": {
+        "access.token.lifespan": "180",
+        "use.refresh.tokens": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "catalog-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "retail-catalog-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "realm-roles-claim",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "retail-catalog-api",
+      "name": "Protected Catalog Resource Server",
+      "enabled": true,
+      "bearerOnly": true
+    }
+  ],
+  "users": [
+    {
+      "username": "comprador.carga",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "comprador@varejoconstante.com.br",
+      "firstName": "Cliente",
+      "lastName": "Constante",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Varejo@2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["storefront-buyer"]
+    },
+    {
+      "username": "operador.catalogo",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "operador@varejoconstante.com.br",
+      "firstName": "Operador",
+      "lastName": "Catalogo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Operador@2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["catalog-operator", "storefront-buyer"]
+    }
+  ]
+}

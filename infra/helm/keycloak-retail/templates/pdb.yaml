@@ -1,0 +1,15 @@
+{{- if .Values.keycloak.pdb.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "keycloak-retail.fullname" . }}-keycloak
+  labels:
+    {{- include "keycloak-retail.labels" . | nindent 4 }}
+    app.kubernetes.io/component: keycloak
+spec:
+  minAvailable: {{ .Values.keycloak.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "keycloak-retail.name" . }}
+      app.kubernetes.io/component: keycloak
+{{- end }}

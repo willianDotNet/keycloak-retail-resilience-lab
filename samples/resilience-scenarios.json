@@ -1,0 +1,58 @@
+{
+  "lab": "keycloak-retail-resilience-lab",
+  "organization": "Rede Varejo Constante",
+  "realm": "varejo-constante",
+  "scenarios": [
+    {
+      "id": "SCN-01",
+      "name": "Baseline Login + Refresh + Catalog Spike",
+      "description": "40 RPS sustained token issuance, single-use refresh rotation, and JWT-authenticated /api/catalog reads across 2 Keycloak Quarkus pods.",
+      "expectedBehavior": {
+        "p95LoginMs": "<= 450",
+        "p95RefreshMs": "<= 300",
+        "p95CatalogMs": "<= 150",
+        "maxErrorRate": 0.01
+      },
+      "command": "k6 run -e KEYCLOAK_URL=http://localhost:8080 -e CATALOG_API_URL=http://localhost:5080 load-tests/k6/login-refresh-load.js"
+    },
+    {
+      "id": "SCN-02",
+      "name": "Controlled Single Pod Restart During Active Sessions",
+      "description": "Terminates 1 of 2 Keycloak pods while PodDisruptionBudget (minAvailable=1) and Nginx/K8s Service drain traffic to the surviving replica.",
+      "expectedBehavior": {
+        "infinispanDistributedCache": "Active SSO sessions remain valid via 2-owner distributed cache",
+        "apiJwksState": "Fresh (or brief StaleGrace if pod restart coincides with JWKS TTL expiry)",
+        "zeroFullOutage": true
+      },
+      "command": "./infra/k8s/simulate-pod-restart.sh"
+    },
+    {
+      "id": "SCN-03",
+      "name": "Total IdP Outage Within JWKS Stale Grace Window",
+      "description": "Both Keycloak nodes become unreachable after ProtectedCatalog.Api already cached JWKS. API continues validating non-expired JWTs within 900s grace window.",
+      "expectedBehavior": {
+        "catalogEndpoint": "200 OK with jwksCacheState=StaleGrace",
+        "readinessEndpoint": "200 OK with status=degraded_ready",
+        "newLogins": "Unavailable until at least 1 Keycloak node recovers"
+      },
+      "verifiedBy": "JwksResilienceTests.ResilientJwksCache_ServesGracePeriodDuringIdpOutage_FailsClosedAfterGrace_AndRecovers"
+    },
+    {
+      "id": "SCN-04",
+      "name": "Extended IdP Outage Beyond Stale Grace Window (Fail-Closed)",
+      "description": "IdP outage exceeds JwksCacheTtlSeconds + JwksStaleGraceSeconds. API refuses to trust stale signing keys and fails closed.",
+      "expectedBehavior": {
+        "catalogEndpoint": "401 Unauthorized",
+        "readinessEndpoint": "503 Service Unavailable (not_ready)",
+        "livenessEndpoint": "200 OK (process healthy; avoids CrashLoopBackOff)"
+      },
+      "verifiedBy": "JwksResilienceTests.ResilientJwksCache_ServesGracePeriodDuringIdpOutage_FailsClosedAfterGrace_AndRecovers"
+    },
+    {
+      "id": "SCN-05",
+      "name": "Bad Rollout Detection & Automated Rollback",
+      "description": "Deploys broken configuration (e.g., invalid DB pool size), readiness probe blocks traffic shift (maxUnavailable=0), and kubectl rollout undo restores previous revision.",
+      "command": "SIMULATE_BROKEN_FLAG=true ./infra/k8s/rollout-rollback-demo.sh"
+    }
+  ]
+}

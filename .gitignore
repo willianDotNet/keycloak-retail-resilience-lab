@@ -1,0 +1,41 @@
+# .NET / Visual Studio / Rider
+bin/
+obj/
+*.user
+*.suo
+*.cache
+.vs/
+.idea/
+TestResults/
+BenchmarkDotNet.Artifacts/
+
+# Node / Angular / React / Vite
+node_modules/
+dist/
+build/
+.angular/
+npm-debug.log*
+yarn-debug.log*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+*.egg-info/
+mlruns/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# OS & Temp
+.DS_Store
+Thumbs.db
+Library/
+.local/

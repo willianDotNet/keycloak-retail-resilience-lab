@@ -1,0 +1,105 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "keycloak-retail.fullname" . }}-keycloak
+  labels:
+    {{- include "keycloak-retail.labels" . | nindent 4 }}
+    app.kubernetes.io/component: keycloak
+spec:
+  replicas: {{ .Values.keycloak.replicaCount }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: {{ .Values.keycloak.strategy.maxUnavailable }}
+      maxSurge: {{ .Values.keycloak.strategy.maxSurge }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "keycloak-retail.name" . }}
+      app.kubernetes.io/component: keycloak
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "keycloak-retail.name" . }}
+        app.kubernetes.io/component: keycloak
+    spec:
+      terminationGracePeriodSeconds: 45
+      containers:
+        - name: keycloak
+          image: "{{ .Values.keycloak.image.repository }}:{{ .Values.keycloak.image.tag }}"
+          imagePullPolicy: {{ .Values.keycloak.image.pullPolicy }}
+          args:
+            - start
+            - --http-enabled=true
+            - --hostname-strict=false
+          ports:
+            - name: http
+              containerPort: {{ .Values.keycloak.httpPort }}
+              protocol: TCP
+            - name: management
+              containerPort: {{ .Values.keycloak.managementPort }}
+              protocol: TCP
+            - name: jgroups
+              containerPort: 7800
+              protocol: TCP
+          env:
+            - name: KC_DB
+              value: {{ .Values.keycloak.database.vendor | quote }}
+            - name: KC_DB_URL
+              value: "jdbc:postgresql://{{ .Values.keycloak.database.host }}:{{ .Values.keycloak.database.port }}/{{ .Values.keycloak.database.name }}"
+            - name: KC_DB_USERNAME
+              value: {{ .Values.keycloak.database.username | quote }}
+            - name: KC_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.keycloak.database.existingSecret }}
+                  key: password
+            - name: KC_DB_POOL_INITIAL_SIZE
+              value: {{ .Values.keycloak.database.poolInitialSize | quote }}
+            - name: KC_DB_POOL_MIN_SIZE
+              value: {{ .Values.keycloak.database.poolMinSize | quote }}
+            - name: KC_DB_POOL_MAX_SIZE
+              value: {{ .Values.keycloak.database.poolMaxSize | quote }}
+            - name: KC_CACHE
+              value: {{ .Values.keycloak.cache.mode | quote }}
+            - name: KC_CACHE_STACK
+              value: {{ .Values.keycloak.cache.stack | quote }}
+            - name: JAVA_OPTS_APPEND
+              value: "-Djgroups.dns.query={{ include "keycloak-retail.fullname" . }}-keycloak-discovery.{{ .Release.Namespace }}.svc.cluster.local"
+            - name: KC_HEALTH_ENABLED
+              value: "true"
+            - name: KC_METRICS_ENABLED
+              value: "true"
+            - name: KC_PROXY_HEADERS
+              value: "xforwarded"
+            - name: KC_HTTP_MANAGEMENT_PORT
+              value: {{ .Values.keycloak.managementPort | quote }}
+            - name: KC_BOOTSTRAP_ADMIN_USERNAME
+              value: {{ .Values.keycloak.admin.username | quote }}
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.keycloak.admin.existingSecret }}
+                  key: password
+          startupProbe:
+            httpGet:
+              path: {{ .Values.keycloak.probes.startup.path }}
+              port: management
+            initialDelaySeconds: {{ .Values.keycloak.probes.startup.initialDelaySeconds }}
+            periodSeconds: {{ .Values.keycloak.probes.startup.periodSeconds }}
+            failureThreshold: {{ .Values.keycloak.probes.startup.failureThreshold }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.keycloak.probes.readiness.path }}
+              port: management
+            initialDelaySeconds: {{ .Values.keycloak.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.keycloak.probes.readiness.periodSeconds }}
+            failureThreshold: {{ .Values.keycloak.probes.readiness.failureThreshold }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.keycloak.probes.liveness.path }}
+              port: management
+            initialDelaySeconds: {{ .Values.keycloak.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.keycloak.probes.liveness.periodSeconds }}
+            failureThreshold: {{ .Values.keycloak.probes.liveness.failureThreshold }}
+          resources:
+            {{- toYaml .Values.keycloak.resources | nindent 12 }}
